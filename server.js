@@ -5,7 +5,7 @@ const PORT = process.env.PORT || 10000;
 
 const server = http.createServer((req, res) => {
     res.writeHead(200, {
-        "Content-Type": "text/plain"
+        "Content-Type": "text/plain; charset=utf-8"
     });
 
     res.end("Serveur de messagerie fonctionne !");
@@ -19,20 +19,25 @@ wss.on("connection", (socket) => {
 
     console.log("Nouvelle connexion");
 
-    socket.send(
-        "Bienvenue sur la messagerie !"
-    );
+    socket.send("Bienvenue sur la messagerie !");
 
     socket.on("message", (message) => {
 
-        const text = message.toString();
+        const text = message.toString().trim();
+
+        if (!text) {
+            return;
+        }
 
         console.log("Message reçu :", text);
 
-        // Envoyer le message à tous les utilisateurs connectés
+        // Envoyer le message à tous les autres utilisateurs
         wss.clients.forEach((client) => {
 
-            if (client.readyState === WebSocket.OPEN) {
+            if (
+                client !== socket &&
+                client.readyState === WebSocket.OPEN
+            ) {
                 client.send(text);
             }
 
@@ -44,11 +49,11 @@ wss.on("connection", (socket) => {
     });
 
     socket.on("error", (error) => {
-        console.log("Erreur :", error);
+        console.log("Erreur :", error.message);
     });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
     console.log(
         `Serveur démarré sur le port ${PORT}`
     );
